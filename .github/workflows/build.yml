@@ -22,6 +22,8 @@ jobs:
 
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
+        env:
+          COC_API_TOKEN: ${{ secrets.COC_API_TOKEN }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

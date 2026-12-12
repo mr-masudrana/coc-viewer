@@ -33,10 +33,15 @@ data class PlayerInfo(
 
 /** Token is kept in the app's private storage, never hard-coded. */
 object TokenStore {
+    /** True when a token was built into the APK (GitHub Secret). */
+    val builtIn: Boolean get() = BuildConfig.COC_TOKEN.isNotEmpty()
+
     fun get(ctx: Context): String =
-        ctx.getSharedPreferences("api", Context.MODE_PRIVATE).getString("token", "") ?: ""
+        if (builtIn) BuildConfig.COC_TOKEN
+        else ctx.getSharedPreferences("api", Context.MODE_PRIVATE).getString("token", "") ?: ""
 
     fun set(ctx: Context, token: String) {
+        if (builtIn) return
         ctx.getSharedPreferences("api", Context.MODE_PRIVATE).edit().putString("token", token.trim()).apply()
     }
 }

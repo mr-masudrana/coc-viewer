@@ -4,6 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Token comes from the COC_API_TOKEN environment variable (GitHub Secret). Empty = user types it in the app.
+val cocToken: String = (System.getenv("COC_API_TOKEN") ?: "").replace("\\", "").replace("\"", "").trim()
+
 android {
     namespace = "com.example.cocviewer"
     compileSdk = 34
@@ -14,6 +17,7 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "COC_TOKEN", "\"$cocToken\"")
     }
 
     buildTypes {
@@ -30,6 +34,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -37,7 +42,9 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
     implementation("androidx.activity:activity-compose:1.9.2")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
     implementation(platform("androidx.compose:compose-bom:2024.09.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
 }

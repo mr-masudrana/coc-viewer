@@ -5,7 +5,10 @@ import org.json.JSONObject
 enum class Section(val title: String) {
     DEFENSE("🏰 ডিফেন্স"), BUILDING("🏠 অন্যান্য বিল্ডিং"), TRAP("💣 ট্র্যাপ"),
     HERO("👑 হিরো"), PET("🐾 পেট"), TROOP("⚔️ সৈন্য"),
-    SPELL("🧪 স্পেল"), SIEGE("🚜 সিজ মেশিন")
+    SPELL("🧪 স্পেল"), SIEGE("🚜 সিজ মেশিন");
+
+    /** Title without the leading emoji. */
+    val label: String get() = title.substringAfter(' ')
 }
 
 data class Item(val name: String, val level: Int, val count: Int, val timer: Long?, val section: Section)
