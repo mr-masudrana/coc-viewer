@@ -642,7 +642,7 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                         items(opts.size) { i ->
                             val v = opts[i]
                             FilterChip(
-                                selected = vm.capTh == v, onClick = { vm.setCapTh(v) },
+                                selected = vm.capSetting == v, onClick = { vm.setCapTh(v) },
                                 label = { Text(if (v == 0) "অটো" else "TH$v") }
                             )
                         }

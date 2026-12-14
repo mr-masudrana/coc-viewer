@@ -16,7 +16,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("village", Context.MODE_PRIVATE)
 
     /** 0 = auto (own Town Hall), else the Town Hall whose max levels to compare with. */
-    var capTh by mutableStateOf(prefs.getInt("capTh", 0))
+    var capSetting by mutableStateOf(prefs.getInt("capTh", 0))
     var report by mutableStateOf<Report?>(null)
     var player by mutableStateOf<PlayerInfo?>(null)
     var clan by mutableStateOf<ClanInfo?>(null)
@@ -30,7 +30,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     init {
         // Open with the last imported village, so the app is useful instantly.
         prefs.getString("json", null)?.let {
-            try { report = VillageParser.parse(it, capTh) } catch (e: Exception) { }
+            try { report = VillageParser.parse(it, capSetting) } catch (e: Exception) { }
         }
         if (report != null && token.isNotBlank()) refreshPlayer()
     }
@@ -45,7 +45,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun importFrom(text: String) {
         val r = try {
-            VillageParser.parse(text, capTh)
+            VillageParser.parse(text, capSetting)
         } catch (e: Exception) {
             toast = "ক্লিপবোর্ডে সঠিক ভিলেজ JSON নেই। গেম থেকে Export করে Copy করুন।"
             return
@@ -79,7 +79,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun setCapTh(v: Int) {
-        capTh = v
+        capSetting = v
         prefs.edit().putInt("capTh", v).apply()
         prefs.getString("json", null)?.let {
             try { report = VillageParser.parse(it, v) } catch (e: Exception) { }
