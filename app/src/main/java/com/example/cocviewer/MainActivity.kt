@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,14 +23,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.HourglassBottom
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.HourglassBottom
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -63,7 +64,7 @@ private val TABS = listOf(
     NavTab(Icons.Rounded.BarChart, Icons.Outlined.BarChart, "অগ্রগতি"),
     NavTab(Icons.Rounded.HourglassBottom, Icons.Outlined.HourglassBottom, "আপগ্রেড"),
     NavTab(Icons.Rounded.Shield, Icons.Outlined.Shield, "ক্ল্যান"),
-    NavTab(Icons.Rounded.Settings, Icons.Outlined.Settings, "সেটিংস")
+    NavTab(Icons.Rounded.Build, Icons.Outlined.Build, "বিল্ডার বেস")
 )
 
 @Composable
@@ -71,6 +72,8 @@ fun CocApp(vm: MainViewModel = viewModel()) {
     val ctx = LocalContext.current
     val clipboard = LocalClipboardManager.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = showSettings) { showSettings = false }
     val snack = remember { SnackbarHostState() }
 
     val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -107,7 +110,9 @@ fun CocApp(vm: MainViewModel = viewModel()) {
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            AnimatedContent(
+            if (showSettings) {
+                SettingsScreen(vm, onBack = { showSettings = false })
+            } else AnimatedContent(
                 targetState = tab,
                 transitionSpec = {
                     val dir = if (targetState > initialState) 1 else -1
@@ -120,12 +125,13 @@ fun CocApp(vm: MainViewModel = viewModel()) {
                     0 -> HomeScreen(
                         vm,
                         onImport = { vm.importFrom(clipboard.getText()?.text ?: "") },
-                        onImportFile = { fileLauncher.launch(arrayOf("*/*")) }
+                        onImportFile = { fileLauncher.launch(arrayOf("*/*")) },
+                        onOpenSettings = { showSettings = true }
                     )
                     1 -> ProgressScreen(vm)
                     2 -> UpgradesScreen(vm)
                     3 -> ClanScreen(vm)
-                    else -> SettingsScreen(vm)
+                    else -> BuilderBaseScreen(vm)
                 }
             }
         }

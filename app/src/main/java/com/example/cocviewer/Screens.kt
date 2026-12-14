@@ -3,9 +3,11 @@ package com.example.cocviewer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,11 +29,20 @@ private val Bronze = Color(0xFFCD7F32)
 
 // ------------------------------------------------------------------ HOME
 @Composable
-fun HomeScreen(vm: MainViewModel, onImport: () -> Unit, onImportFile: () -> Unit) {
+fun HomeScreen(vm: MainViewModel, onImport: () -> Unit, onImportFile: () -> Unit, onOpenSettings: () -> Unit) {
     val r = vm.report
     val now by rememberNowSeconds()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding, verticalArrangement = gap) {
-        item { ScreenTitle(Icons.Rounded.Home, "CoC Viewer", "আপনার ভিলেজের অগ্রগতি এক নজরে") }
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    ScreenTitle(Icons.Rounded.Home, "CoC Viewer", "আপনার ভিলেজের অগ্রগতি এক নজরে")
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Rounded.Settings, "সেটিংস", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
         if (r == null) {
             item {
                 Entrance(0) {
@@ -59,7 +70,7 @@ fun HomeScreen(vm: MainViewModel, onImport: () -> Unit, onImportFile: () -> Unit
                                     p?.let { Pill("XP ${it.expLevel}", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface) }
                                 }
                                 Spacer(Modifier.height(6.dp))
-                                Text("TH17 সীমা অনুযায়ী বাকি ${r.levelsLeft} লেভেল", style = MaterialTheme.typography.bodySmall)
+                                Text("TH${r.capTh} সীমা অনুযায়ী বাকি ${r.levelsLeft} লেভেল", style = MaterialTheme.typography.bodySmall)
                                 if (p?.clanName != null) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Rounded.Shield, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -95,6 +106,23 @@ fun HomeScreen(vm: MainViewModel, onImport: () -> Unit, onImportFile: () -> Unit
                 item {
                     Text("নাম, ক্ল্যান ও ওয়ার দেখতে সেটিংস ট্যাবে API টোকেন দিন।",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            r.bb?.let { b ->
+                item {
+                    Entrance(3) {
+                        AppCard {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                IconLabel(Icons.Rounded.Build, "বিল্ডার বেস · BH${b.builderHall}")
+                                Text("${"%.0f".format(b.percent)}%", style = MaterialTheme.typography.titleLarge)
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            AnimatedBar(b.percent, height = 10.dp)
+                            Spacer(Modifier.height(6.dp))
+                            Text("BH${b.builderHall} সীমা অনুযায়ী বাকি ${b.levelsLeft} লেভেল", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
             }
             val weak = r.sections.filter { it.percent < 100f }.sortedBy { it.percent }.take(3)
@@ -157,76 +185,143 @@ private fun ImportButtons(onImport: () -> Unit, onImportFile: () -> Unit) {
 }
 
 // -------------------------------------------------------------- PROGRESS
+/** Category chips + summary + item rows. Shared by the Progress and Builder Base screens. */
+private fun LazyListScope.sectionContent(sections: List<SectionResult>, idx: Int, onSelect: (Int) -> Unit) {
+    val s = sections[idx]
+    item {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(sections.size) { i ->
+                val sec = sections[i].section
+                FilterChip(
+                    selected = i == idx, onClick = { onSelect(i) },
+                    leadingIcon = { Icon(sectionIcon(sec), null, Modifier.size(18.dp)) },
+                    label = { Text(sec.label) }
+                )
+            }
+        }
+    }
+    item {
+        AppCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                IconLabel(sectionIcon(s.section), s.section.label)
+                Text("${"%.1f".format(s.percent)}%", style = MaterialTheme.typography.titleLarge)
+            }
+            Spacer(Modifier.height(10.dp))
+            AnimatedBar(s.percent, height = 10.dp)
+        }
+    }
+    items(s.rows.size) { i ->
+        val row = s.rows[i]
+        Entrance(i) {
+            AppCard(padding = 14.dp) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(row.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    if (row.left == 0) {
+                        Surface(color = OkGreen.copy(alpha = 0.18f), shape = androidx.compose.foundation.shape.RoundedCornerShape(50)) {
+                            Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.CheckCircle, null, Modifier.size(14.dp), tint = OkGreen)
+                                Spacer(Modifier.width(4.dp))
+                                Text("MAX", style = MaterialTheme.typography.labelMedium, color = OkGreen)
+                            }
+                        }
+                    } else {
+                        Text("${row.left} বাকি", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                AnimatedBar(row.percent)
+                Spacer(Modifier.height(6.dp))
+                Text("${row.spread} · সর্বোচ্চ ${row.cap}", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    if (s.unknown.isNotEmpty()) {
+        item {
+            Text("সীমা জানা নেই (হিসাবের বাইরে): " + s.unknown.joinToString(", "),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 @Composable
 fun ProgressScreen(vm: MainViewModel) {
     val r = vm.report
     var sel by rememberSaveable { mutableIntStateOf(0) }
     if (r == null || r.sections.isEmpty()) {
         Column(Modifier.padding(16.dp)) {
-            ScreenTitle(Icons.Rounded.BarChart, "অগ্রগতি", "TH17 সর্বোচ্চ লেভেলের তুলনায়")
+            ScreenTitle(Icons.Rounded.BarChart, "অগ্রগতি", "সর্বোচ্চ লেভেলের তুলনায়")
             Spacer(Modifier.height(12.dp))
             EmptyState(Icons.Rounded.BarChart, "ডাটা নেই", "আগে হোম ট্যাব থেকে ভিলেজ ইমপোর্ট করুন।")
         }
         return
     }
     val idx = sel.coerceIn(0, r.sections.lastIndex)
-    val s = r.sections[idx]
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding, verticalArrangement = gap) {
-        item { ScreenTitle(Icons.Rounded.BarChart, "অগ্রগতি", "TH17 সর্বোচ্চ লেভেলের তুলনায়") }
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(r.sections.size) { i ->
-                    val sec = r.sections[i].section
-                    FilterChip(
-                        selected = i == idx, onClick = { sel = i },
-                        leadingIcon = { Icon(sectionIcon(sec), null, Modifier.size(18.dp)) },
-                        label = { Text(sec.label) }
-                    )
-                }
-            }
+        item { ScreenTitle(Icons.Rounded.BarChart, "অগ্রগতি", "TH${r.capTh} সর্বোচ্চ লেভেলের তুলনায়") }
+        sectionContent(r.sections, idx) { sel = it }
+    }
+}
+
+// --------------------------------------------------------- BUILDER BASE
+@Composable
+fun BuilderBaseScreen(vm: MainViewModel) {
+    val r = vm.report
+    val bb = r?.bb
+    var sel by rememberSaveable { mutableIntStateOf(0) }
+    val now by rememberNowSeconds()
+    if (r == null || bb == null || bb.sections.isEmpty()) {
+        Column(Modifier.padding(16.dp)) {
+            ScreenTitle(Icons.Rounded.Build, "বিল্ডার বেস", "সর্বোচ্চ লেভেলের তুলনায়")
+            Spacer(Modifier.height(12.dp))
+            EmptyState(
+                Icons.Rounded.Build, "বিল্ডার বেসের ডাটা নেই",
+                if (r == null) "আগে হোম ট্যাব থেকে ভিলেজ ইমপোর্ট করুন।" else "এই এক্সপোর্টে বিল্ডার বেসের তথ্য পাওয়া যায়নি।"
+            )
         }
+        return
+    }
+    val idx = sel.coerceIn(0, bb.sections.lastIndex)
+    val running = r.upgrades.filter { it.name.endsWith(" (BB)") }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding, verticalArrangement = gap) {
+        item { ScreenTitle(Icons.Rounded.Build, "বিল্ডার বেস", "BH${bb.builderHall} সর্বোচ্চ লেভেলের তুলনায়") }
         item {
-            AppCard {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    IconLabel(sectionIcon(s.section), s.section.label)
-                    Text("${"%.1f".format(s.percent)}%", style = MaterialTheme.typography.titleLarge)
-                }
-                Spacer(Modifier.height(10.dp))
-                AnimatedBar(s.percent, height = 10.dp)
-            }
-        }
-        items(s.rows.size) { i ->
-            val row = s.rows[i]
-            Entrance(i) {
-                AppCard(padding = 14.dp) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(row.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                        if (row.left == 0) {
-                            Surface(color = OkGreen.copy(alpha = 0.18f), shape = androidx.compose.foundation.shape.RoundedCornerShape(50)) {
-                                Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Rounded.CheckCircle, null, Modifier.size(14.dp), tint = OkGreen)
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("MAX", style = MaterialTheme.typography.labelMedium, color = OkGreen)
-                                }
-                            }
-                        } else {
-                            Text("${row.left} বাকি", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Entrance(0) {
+                AppCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ProgressRing(bb.percent)
+                        Spacer(Modifier.width(16.dp))
+                        Column(Modifier.weight(1f)) {
+                            Pill("BH${bb.builderHall}")
+                            Spacer(Modifier.height(8.dp))
+                            Text("বাকি ${bb.levelsLeft} লেভেল", style = MaterialTheme.typography.titleMedium)
+                            Text("BH${bb.builderHall} সীমা অনুযায়ী", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    AnimatedBar(row.percent)
-                    Spacer(Modifier.height(6.dp))
-                    Text("${row.spread} · সর্বোচ্চ ${row.cap}", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        if (s.unknown.isNotEmpty()) {
+        if (running.isNotEmpty()) {
             item {
-                Text("সীমা জানা নেই (হিসাবের বাইরে): " + s.unknown.joinToString(", "),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Entrance(1) {
+                    AppCard {
+                        IconLabel(Icons.Rounded.HourglassBottom, "চলমান আপগ্রেড")
+                        running.forEach { u ->
+                            Spacer(Modifier.height(10.dp))
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                PulseDot()
+                                Spacer(Modifier.width(10.dp))
+                                Text("${u.name.removeSuffix(" (BB)")} → L${u.level + 1}", Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyMedium)
+                                Pill(leftText(u.finishEpoch, now))
+                            }
+                        }
+                    }
+                }
             }
         }
+        sectionContent(bb.sections, idx) { sel = it }
     }
 }
 
@@ -497,10 +592,17 @@ private fun WarTab(vm: MainViewModel) {
 
 // -------------------------------------------------------------- SETTINGS
 @Composable
-fun SettingsScreen(vm: MainViewModel) {
+fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
     var t by remember { mutableStateOf(vm.token) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding, verticalArrangement = gap) {
-        item { ScreenTitle(Icons.Rounded.Settings, "সেটিংস", "টোকেন ও নোটিফিকেশন") }
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "ফিরে যান")
+                }
+                ScreenTitle(Icons.Rounded.Settings, "সেটিংস", "টোকেন ও নোটিফিকেশন")
+            }
+        }
         item {
             Entrance(0) {
                 AppCard {
@@ -527,6 +629,30 @@ fun SettingsScreen(vm: MainViewModel) {
         item {
             Entrance(1) {
                 AppCard {
+                    IconLabel(Icons.Rounded.TrackChanges, "তুলনার Town Hall")
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "কোন Town Hall-এর সর্বোচ্চ লেভেলের সাথে মেলানো হবে। অটো মানে আপনার নিজের TH" +
+                            (vm.report?.let { " (TH${it.townHall})" } ?: "") + "।",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    val opts = listOf(0) + (MIN_TH..MAX_TH).toList()
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(opts.size) { i ->
+                            val v = opts[i]
+                            FilterChip(
+                                selected = vm.capTh == v, onClick = { vm.setCapTh(v) },
+                                label = { Text(if (v == 0) "অটো" else "TH$v") }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Entrance(1) {
+                AppCard {
                     IconLabel(Icons.Rounded.Notifications, "নোটিফিকেশন")
                     Spacer(Modifier.height(6.dp))
                     Text("প্রতিটি আপগ্রেডের ১ ঘণ্টা ও ১৫ মিনিট আগে এবং শেষ হলে জানানো হয়।", style = MaterialTheme.typography.bodySmall,
@@ -545,7 +671,7 @@ fun SettingsScreen(vm: MainViewModel) {
                 AppCard {
                     IconLabel(Icons.Rounded.Info, "তথ্য")
                     Spacer(Modifier.height(6.dp))
-                    Text("সর্বোচ্চ লেভেলের সীমা TH17 অনুযায়ী, একটি ফ্যান সাইট থেকে নেওয়া। এটি Supercell-এর অফিশিয়াল অ্যাপ নয়।",
+                    Text("সর্বোচ্চ লেভেলের সীমা প্রতিটি Town Hall অনুযায়ী, একটি ফ্যান সাইট থেকে নেওয়া। এটি Supercell-এর অফিশিয়াল অ্যাপ নয়।",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
