@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -17,22 +18,48 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** 0 = auto (own Town Hall), else the Town Hall whose max levels to compare with. */
     var capSetting by mutableStateOf(prefs.getInt("capTh", 0))
+    /** Count walls in the percentages? Off by default: hundreds of walls would drown out everything else. */
+    var wallsSetting by mutableStateOf(prefs.getBoolean("walls", false))
     var report by mutableStateOf<Report?>(null)
+    /** One point per import: how far the village was at that time (for the history chart). */
+    var history by mutableStateOf<List<HistPoint>>(emptyList())
     var player by mutableStateOf<PlayerInfo?>(null)
     var clan by mutableStateOf<ClanInfo?>(null)
     var war by mutableStateOf<WarInfo?>(null)
     var warLog by mutableStateOf<List<WarLogEntry>>(emptyList())
     var warLoaded by mutableStateOf(false)
     var token by mutableStateOf(TokenStore.get(app))
-    var busy by mutableStateOf(false)
+    /** Number of network requests running right now (a counter, so one finishing does not hide the others). */
+    private var pending by mutableIntStateOf(0)
+    val busy: Boolean get() = pending > 0
     var toast by mutableStateOf<String?>(null)
 
     init {
-        // Open with the last imported village, so the app is useful instantly.
-        prefs.getString("json", null)?.let {
-            try { report = VillageParser.parse(it, capSetting) } catch (e: Exception) { }
+        // Open with the last imported village. Parsing runs off the main thread so start-up never blocks.
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.Default) {
+                prefs.getString("json", null)?.let {
+                    try { VillageParser.parse(it, capSetting, wallsSetting) } catch (e: Exception) { null }
+                }
+            }
+            if (r != null && report == null) {
+                report = r
+                history = withContext(Dispatchers.Default) { HistoryStore.add(prefs, r) }
+                if (token.isNotBlank()) refreshPlayer()
+            }
         }
-        if (report != null && token.isNotBlank()) refreshPlayer()
+    }
+
+    /** Parses the saved village again (after a settings change) without blocking the UI. */
+    private fun reparse() {
+        val json = prefs.getString("json", null) ?: return
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.Default) {
+                try { VillageParser.parse(json, capSetting, wallsSetting) } catch (e: Exception) { null }
+            } ?: return@launch
+            report = r
+            history = withContext(Dispatchers.Default) { HistoryStore.add(prefs, r) }
+        }
     }
 
     private fun errText(e: Exception): String =
@@ -43,11 +70,12 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             else -> "API এরর ${e.code}"
         } else "ইন্টারনেট সংযোগে সমস্যা"
 
-    fun importFrom(text: String) {
+    fun importFrom(text: String, fromFile: Boolean = false) {
         val r = try {
-            VillageParser.parse(text, capSetting)
+            VillageParser.parse(text, capSetting, wallsSetting)
         } catch (e: Exception) {
-            toast = "ক্লিপবোর্ডে সঠিক ভিলেজ JSON নেই। গেম থেকে Export করে Copy করুন।"
+            toast = if (fromFile) "ফাইলে সঠিক ভিলেজ JSON নেই। গেম থেকে Export করা ফাইল বেছে নিন।"
+                    else "ক্লিপবোর্ডে সঠিক ভিলেজ JSON নেই। গেম থেকে Export করে Copy করুন।"
             return
         }
         if (r.tag != report?.tag) {
@@ -55,6 +83,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
         }
         report = r
         prefs.edit().putString("json", text).apply()
+        history = HistoryStore.add(prefs, r)
         val n = Notifier.schedule(app, r.upgrades)
         toast = "✔ ইমপোর্ট সফল · 🔔 ${n}টি রিমাইন্ডার সেট হয়েছে"
         refreshPlayer()
@@ -73,7 +102,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             when {
                 text == null -> toast = "ফাইলটি পড়া যায়নি"
                 text.length > 5_000_000 -> toast = "ফাইলটি অনেক বড়, এটি ভিলেজ JSON নয়"
-                else -> importFrom(text)
+                else -> importFrom(text, fromFile = true)
             }
         }
     }
@@ -81,32 +110,36 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     fun setCapTh(v: Int) {
         capSetting = v
         prefs.edit().putInt("capTh", v).apply()
-        prefs.getString("json", null)?.let {
-            try { report = VillageParser.parse(it, v) } catch (e: Exception) { }
-        }
+        reparse()
+    }
+
+    fun setWalls(v: Boolean) {
+        wallsSetting = v
+        prefs.edit().putBoolean("walls", v).apply()
+        reparse()
     }
 
     fun refreshPlayer() {
         val tag = report?.tag ?: return
         if (token.isBlank()) return
         viewModelScope.launch {
-            busy = true
-            try { player = CocApi.player(tag, token) } catch (e: Exception) { toast = errText(e) } finally { busy = false }
+            pending++
+            try { player = CocApi.player(tag, token) } catch (e: Exception) { toast = errText(e) } finally { pending-- }
         }
     }
 
     fun loadClan() {
         val ct = player?.clanTag ?: return
         viewModelScope.launch {
-            busy = true
-            try { clan = CocApi.clan(ct, token) } catch (e: Exception) { toast = errText(e) } finally { busy = false }
+            pending++
+            try { clan = CocApi.clan(ct, token) } catch (e: Exception) { toast = errText(e) } finally { pending-- }
         }
     }
 
     fun loadWar() {
         val ct = player?.clanTag ?: return
         viewModelScope.launch {
-            busy = true
+            pending++
             try {
                 war = CocApi.currentWar(ct, token)
                 warLog = try { CocApi.warLog(ct, token) } catch (e: ApiError) { emptyList() }
@@ -116,7 +149,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 toast = errText(e)
             } finally {
-                busy = false
+                pending--
             }
         }
     }

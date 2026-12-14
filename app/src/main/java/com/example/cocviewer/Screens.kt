@@ -15,6 +15,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import android.os.Build
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -87,6 +92,9 @@ fun HomeScreen(vm: MainViewModel, onImport: () -> Unit, onImportFile: () -> Unit
             item {
                 Entrance(1) { ImportButtons(onImport, onImportFile) }
             }
+            item { Entrance(2) { FreeStatusCard(r, now) } }
+            item { Entrance(3) { NextThCard(r) } }
+            item { Entrance(4) { ProgressHistoryCard(vm.history, r.capTh, r.includeWalls) } }
             if (p != null) {
                 item {
                     Entrance(2) {
@@ -330,38 +338,50 @@ fun BuilderBaseScreen(vm: MainViewModel) {
 fun UpgradesScreen(vm: MainViewModel) {
     val r = vm.report
     val now by rememberNowSeconds()
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var mode by rememberSaveable { mutableIntStateOf(0) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding, verticalArrangement = gap) {
-        item { ScreenTitle(Icons.Rounded.HourglassBottom, "চলমান আপগ্রেড", "শেষ হওয়ার আগে নোটিফিকেশন আসবে") }
+        item { ScreenTitle(Icons.Rounded.HourglassBottom, "আপগ্রেড", "শেষ হওয়ার আগে নোটিফিকেশন আসবে") }
         if (r == null) {
             item { EmptyState(Icons.Rounded.HourglassBottom, "ডাটা নেই", "আগে হোম ট্যাব থেকে ভিলেজ ইমপোর্ট করুন।") }
-        } else if (r.upgrades.isEmpty()) {
-            item { EmptyState(Icons.Rounded.Bedtime, "কোনো আপগ্রেড চলছে না", "বিল্ডার ও ল্যাব ব্যস্ত রাখুন!") }
         } else {
             item {
-                Text("এক্সপোর্টের সময়: ${fmtDate(r.exportEpoch)}", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("চলমান") })
+                    FilterChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("অগ্রাধিকার তালিকা") })
+                }
             }
-            items(r.upgrades.size) { i ->
-                val u = r.upgrades[i]
-                val done = u.finishEpoch <= now
-                Entrance(i) {
-                    AppCard(padding = 14.dp) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            if (done) Icon(Icons.Rounded.CheckCircle, null, Modifier.size(18.dp), tint = OkGreen) else PulseDot()
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(u.name, style = MaterialTheme.typography.titleSmall)
-                                Text("L${u.level} → L${u.level + 1}", style = MaterialTheme.typography.bodySmall,
+            if (tab == 1) {
+                priorityItems(r, now, mode) { mode = it }
+            } else if (r.upgrades.isEmpty()) {
+                item { EmptyState(Icons.Rounded.Bedtime, "কোনো আপগ্রেড চলছে না", "বিল্ডার ও ল্যাব ব্যস্ত রাখুন!") }
+            } else {
+                item {
+                    Text("এক্সপোর্টের সময়: ${fmtDate(r.exportEpoch)}", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                items(r.upgrades.size) { i ->
+                    val u = r.upgrades[i]
+                    val done = u.finishEpoch <= now
+                    Entrance(i) {
+                        AppCard(padding = 14.dp) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                if (done) Icon(Icons.Rounded.CheckCircle, null, Modifier.size(18.dp), tint = OkGreen) else PulseDot()
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(u.name, style = MaterialTheme.typography.titleSmall)
+                                    Text("L${u.level} → L${u.level + 1}", style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (done) Pill("শেষ", OkGreen.copy(alpha = 0.18f), OkGreen) else Pill(leftText(u.finishEpoch, now))
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Schedule, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.width(6.dp))
+                                Text(fmtDate(u.finishEpoch), style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            if (done) Pill("শেষ", OkGreen.copy(alpha = 0.18f), OkGreen) else Pill(leftText(u.finishEpoch, now))
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Schedule, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.width(6.dp))
-                            Text(fmtDate(u.finishEpoch), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -594,6 +614,21 @@ private fun WarTab(vm: MainViewModel) {
 @Composable
 fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
     var t by remember { mutableStateOf(vm.token) }
+    val ctx = LocalContext.current
+    // Re-check the exact-alarm permission every time the user comes back from the system settings.
+    var exact by remember { mutableStateOf(Notifier.canExact(ctx)) }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) {
+                val now = Notifier.canExact(ctx)
+                if (now && !exact) Notifier.restore(ctx) // permission just granted: re-set alarms as exact ones
+                exact = now
+            }
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding, verticalArrangement = gap) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -653,11 +688,39 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
         item {
             Entrance(1) {
                 AppCard {
+                    IconLabel(Icons.Rounded.Calculate, "দেয়াল হিসাবে ধরুন")
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "দেয়ালের সংখ্যা শত শত, তাই চালু থাকলে মোট শতাংশ প্রায় পুরোটাই দেয়াল ঠিক করে দেয়। বন্ধ থাকলে দেয়াল তালিকায় দেখা যায়, কিন্তু শতাংশে ধরা হয় না।",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (vm.wallsSetting) "চালু" else "বন্ধ", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        Switch(checked = vm.wallsSetting, onCheckedChange = { vm.setWalls(it) })
+                    }
+                }
+            }
+        }
+        item {
+            Entrance(1) {
+                AppCard {
                     IconLabel(Icons.Rounded.Notifications, "নোটিফিকেশন")
                     Spacer(Modifier.height(6.dp))
                     Text("প্রতিটি আপগ্রেডের ১ ঘণ্টা ও ১৫ মিনিট আগে এবং শেষ হলে জানানো হয়।", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(10.dp))
+                    if (Build.VERSION.SDK_INT >= 31 && !exact) {
+                        Text(
+                            "সঠিক সময়ের অ্যালার্ম বন্ধ আছে, তাই রিমাইন্ডার কয়েক মিনিট দেরিতে আসতে পারে।",
+                            style = MaterialTheme.typography.bodySmall, color = WarnAmber
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Button(onClick = { Notifier.openExactAlarmSettings(ctx) }, shape = MaterialTheme.shapes.small) {
+                            Text("সঠিক সময়ের অনুমতি দিন")
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
                     OutlinedButton(onClick = { vm.testNotification() }, shape = MaterialTheme.shapes.small) {
                         Icon(Icons.Rounded.Notifications, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))

@@ -11,6 +11,9 @@ enum class Section(val title: String) {
     val label: String get() = title.substringAfter(' ')
 }
 
+/** Which queue an upgrade occupies: builders, laboratory, pet house, hero (no builder needed) or builder base. */
+enum class UpKind { BUILDER, LAB, PET, HERO, BB, OTHER }
+
 data class Item(val name: String, val level: Int, val count: Int, val timer: Long?, val section: Section)
 
 data class ProgressRow(val name: String, val cap: Int, val levels: List<Pair<Int, Int>>) {
@@ -30,7 +33,10 @@ data class SectionResult(
     val percent: Float
 )
 
-data class Upgrade(val name: String, val level: Int, val secondsLeft: Long, val finishEpoch: Long)
+data class Upgrade(
+    val name: String, val level: Int, val secondsLeft: Long, val finishEpoch: Long,
+    val kind: UpKind = UpKind.OTHER
+)
 
 data class BuilderBase(
     val builderHall: Int,
@@ -49,11 +55,27 @@ data class Report(
     val upgrades: List<Upgrade>,
     val bb: BuilderBase? = null,
     /** Town Hall whose max levels were used for the comparison. */
-    val capTh: Int = 0
+    val capTh: Int = 0,
+    /** Number of builders (Builder's Hut count) and whether the Pet House exists. */
+    val builders: Int = 0,
+    val hasPetHouse: Boolean = false,
+    /** Same village measured against the next Town Hall's limits (0 = no next TH data). */
+    val nextTh: Int = 0,
+    val nextPercent: Float = 0f,
+    val nextLevelsLeft: Int = 0,
+    /** True when walls are counted in the percentages (they have hundreds of pieces and dominate the total). */
+    val includeWalls: Boolean = false
 )
 
 private class Built(val sections: List<SectionResult>, val done: Int, val total: Int) {
     val percent: Float get() = if (total == 0) 0f else done * 100f / total
+}
+
+private fun kindOf(s: Section): UpKind = when (s) {
+    Section.DEFENSE, Section.BUILDING, Section.TRAP -> UpKind.BUILDER
+    Section.TROOP, Section.SPELL, Section.SIEGE -> UpKind.LAB
+    Section.PET -> UpKind.PET
+    Section.HERO -> UpKind.HERO
 }
 
 object VillageParser {
@@ -72,7 +94,7 @@ object VillageParser {
         }
     }
 
-    private fun build(items: List<Item>, capOf: (String) -> Int?, skip: Set<String>): Built {
+    private fun build(items: List<Item>, capOf: (String) -> Int?, skip: Set<String>, includeWalls: Boolean): Built {
         var allDone = 0
         var allTotal = 0
         val sections = Section.values().mapNotNull { sec ->
@@ -84,8 +106,10 @@ object VillageParser {
             }.sortedByDescending { it.left }
             val unknown = grouped.filter { capOf(it.key) == null }
                 .map { (n, l) -> n + " (" + l.joinToString { "${it.count}× L${it.level}" } + ")" }
-            val done = rows.sumOf { it.levelsDone() }
-            val total = rows.sumOf { it.levelsTotal() }
+            // Walls stay visible as a row, but only count toward the percentages when the user wants it.
+            val counted = if (includeWalls) rows else rows.filter { it.name != "Wall" }
+            val done = counted.sumOf { it.levelsDone() }
+            val total = counted.sumOf { it.levelsTotal() }
             allDone += done
             allTotal += total
             SectionResult(sec, rows, unknown, if (total == 0) 0f else done * 100f / total)
@@ -94,7 +118,7 @@ object VillageParser {
     }
 
     /** [capSetting]: 0 = compare with the village's own Town Hall, else a Town Hall number (1..19). */
-    fun parse(json: String, capSetting: Int = 0): Report {
+    fun parse(json: String, capSetting: Int = 0, includeWalls: Boolean = false): Report {
         val root = JSONObject(json.trim())
 
         // ---- main village
@@ -118,23 +142,35 @@ object VillageParser {
         val ts = root.getLong("timestamp")
         val th = items.firstOrNull { it.name == "Town Hall" }?.level ?: 0
         val capTh = effectiveCapTh(th, capSetting)
-        val home = build(items, { capAt(it, capTh) }, setOf("Town Hall"))
+        val home = build(items, { capAt(it, capTh) }, setOf("Town Hall"), includeWalls)
 
         val bh = bbItems.firstOrNull { it.name == "Builder Hall" }?.level ?: 0
         val bb = if (bbItems.isEmpty()) null else {
             val bhCap = if (bh in 1..MAX_BH) bh else MAX_BH
-            val b = build(bbItems, { bbCapAt(it, bhCap) }, setOf("Builder Hall"))
+            val b = build(bbItems, { bbCapAt(it, bhCap) }, setOf("Builder Hall"), includeWalls)
             BuilderBase(bh, b.sections, b.percent, b.total - b.done)
         }
 
-        val upgrades = (items.filter { it.timer != null }.map { it to "" } +
-            bbItems.filter { it.timer != null }.map { it to " (BB)" })
-            .map { (item, suffix) -> Upgrade(item.name + suffix, item.level, item.timer!!, ts + item.timer) }
+        val upgrades = (items.filter { it.timer != null }.map { Triple(it, "", kindOf(it.section)) } +
+            bbItems.filter { it.timer != null }.map { Triple(it, " (BB)", UpKind.BB) })
+            .map { (item, suffix, kind) ->
+                Upgrade(item.name + suffix, item.level, item.timer!!, ts + item.timer, kind)
+            }
             .sortedBy { it.secondsLeft }
+
+        val next = if (capTh < MAX_TH) build(items, { capAt(it, capTh + 1) }, setOf("Town Hall"), includeWalls) else null
 
         return Report(
             root.optString("tag"), th, ts, home.sections, home.percent,
-            home.total - home.done, upgrades, bb, capTh
+            home.total - home.done, upgrades, bb, capTh,
+            // B.O.B's Hut houses the extra (6th) builder. Check this number against your game if it looks off.
+            builders = items.filter { it.name == "Builder's Hut" }.sumOf { it.count } +
+                (if (items.any { it.name == "B.O.B's Hut" }) 1 else 0),
+            hasPetHouse = items.any { it.name == "Pet House" },
+            nextTh = if (next != null) capTh + 1 else 0,
+            nextPercent = next?.percent ?: 0f,
+            nextLevelsLeft = next?.let { it.total - it.done } ?: 0,
+            includeWalls = includeWalls
         )
     }
 }

@@ -15,8 +15,8 @@ android {
         applicationId = "com.example.cocviewer"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         buildConfigField("String", "COC_TOKEN", "\"$cocToken\"")
     }
 
@@ -47,4 +47,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+
+    testImplementation("junit:junit:4.13.2")
+    // Android's own org.json is only a stub in unit tests; this is the real one.
+    testImplementation("org.json:json:20231013")
 }

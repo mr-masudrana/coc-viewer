@@ -9,7 +9,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -25,6 +27,16 @@ object Notifier {
         900L to "১৫ মিনিট পরে শেষ হবে",
         0L to "আপগ্রেড শেষ হয়েছে!"
     )
+
+    /** Text of the "finished" notification: says which queue just became free. */
+    private fun doneText(k: UpKind): String = when (k) {
+        UpKind.BUILDER -> "আপগ্রেড শেষ! একজন বিল্ডার ফ্রি হয়েছে"
+        UpKind.LAB -> "গবেষণা শেষ! ল্যাব ফ্রি হয়েছে"
+        UpKind.PET -> "পেট আপগ্রেড শেষ! পেট হাউস ফ্রি হয়েছে"
+        UpKind.HERO -> "হিরো আপগ্রেড শেষ!"
+        UpKind.BB -> "বিল্ডার বেসের আপগ্রেড শেষ! বিল্ডার ফ্রি"
+        UpKind.OTHER -> "আপগ্রেড শেষ হয়েছে!"
+    }
 
     fun ensureChannel(ctx: Context) {
         if (Build.VERSION.SDK_INT >= 26) {
@@ -71,14 +83,15 @@ object Notifier {
             if (at <= now) continue
             // finishEpoch in the key: two Air Defenses at the same level stay separate
             val code = "${u.name}|${u.level}|${u.finishEpoch}|$before".hashCode()
-            setAlarm(am, at, pending(ctx, code, "${u.name} → L${u.level + 1}", text))
+            val msg = if (before == 0L) doneText(u.kind) else text
+            setAlarm(am, at, pending(ctx, code, "${u.name} → L${u.level + 1}", msg))
             codes += code.toString()
             count++
         }
         // Save upgrades so BootReceiver can set the alarms again after a restart
         val saved = JSONArray()
         upgrades.forEach {
-            saved.put(JSONObject().put("n", it.name).put("l", it.level).put("f", it.finishEpoch))
+            saved.put(JSONObject().put("n", it.name).put("l", it.level).put("f", it.finishEpoch).put("k", it.kind.name))
         }
         prefs.edit().putStringSet("codes", codes).putString("upgrades", saved.toString()).apply()
         return count
@@ -91,9 +104,30 @@ object Notifier {
         val arr = JSONArray(raw)
         val list = (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
-            Upgrade(o.getString("n"), o.getInt("l"), 0L, o.getLong("f"))
+            val kind = try { UpKind.valueOf(o.optString("k", "OTHER")) } catch (e: Exception) { UpKind.OTHER }
+            Upgrade(o.getString("n"), o.getInt("l"), 0L, o.getLong("f"), kind)
         }
         schedule(ctx, list)
+    }
+
+    /** True when exact alarms are allowed (always true below Android 12). */
+    fun canExact(ctx: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 31) return true
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        return am.canScheduleExactAlarms()
+    }
+
+    /** Opens the system page where the user can allow exact alarms for this app. */
+    fun openExactAlarmSettings(ctx: Context) {
+        if (Build.VERSION.SDK_INT < 31) return
+        try {
+            ctx.startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (e: Exception) {
+            // No such settings page on this phone: nothing else to do, alarms stay inexact.
+        }
     }
 
     /** Fires a test notification in 10 seconds. */
@@ -113,11 +147,17 @@ class ReminderReceiver : BroadcastReceiver() {
             != PackageManager.PERMISSION_GRANTED
         ) return
         Notifier.ensureChannel(ctx)
+        val open = PendingIntent.getActivity(
+            ctx, 0,
+            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val n = NotificationCompat.Builder(ctx, Notifier.CHANNEL)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle("⚔️ $title")
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(open)
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(ctx).notify(intent.getIntExtra("id", 0), n)
@@ -126,6 +166,9 @@ class ReminderReceiver : BroadcastReceiver() {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) Notifier.restore(ctx)
+        // Alarms are lost after a restart AND after the app is updated, so set them again in both cases.
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            Notifier.restore(ctx)
+        }
     }
 }
