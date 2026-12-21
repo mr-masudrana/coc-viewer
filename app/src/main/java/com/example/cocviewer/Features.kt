@@ -193,7 +193,7 @@ private val MODES = listOf("সবচেয়ে বেশি বাকি", "�
 
 // Lab / hero first, then everything else
 private val SECTION_ORDER = listOf(
-    Section.HERO, Section.PET, Section.TROOP, Section.SPELL, Section.SIEGE,
+    Section.HERO, Section.EQUIPMENT, Section.PET, Section.TROOP, Section.SPELL, Section.SIEGE, Section.GUARDIAN,
     Section.DEFENSE, Section.TRAP, Section.BUILDING
 )
 
@@ -228,6 +228,8 @@ fun LazyListScope.priorityItems(r: Report, now: Long, mode: Int, onMode: (Int) -
         AppCard(padding = 14.dp) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(10.dp))
+                Avatar(p.row.name, size = 36.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(p.row.name, style = MaterialTheme.typography.titleSmall)

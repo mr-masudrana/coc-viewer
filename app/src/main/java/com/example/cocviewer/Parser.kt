@@ -5,7 +5,8 @@ import org.json.JSONObject
 enum class Section(val title: String) {
     DEFENSE("🏰 ডিফেন্স"), BUILDING("🏠 অন্যান্য বিল্ডিং"), TRAP("💣 ট্র্যাপ"),
     HERO("👑 হিরো"), PET("🐾 পেট"), TROOP("⚔️ সৈন্য"),
-    SPELL("🧪 স্পেল"), SIEGE("🚜 সিজ মেশিন");
+    SPELL("🧪 স্পেল"), SIEGE("🚜 সিজ মেশিন"),
+    EQUIPMENT("🛡️ ইকুইপমেন্ট"), GUARDIAN("🗿 গার্ডিয়ান");
 
     /** Title without the leading emoji. */
     val label: String get() = title.substringAfter(' ')
@@ -76,6 +77,7 @@ private fun kindOf(s: Section): UpKind = when (s) {
     Section.TROOP, Section.SPELL, Section.SIEGE -> UpKind.LAB
     Section.PET -> UpKind.PET
     Section.HERO -> UpKind.HERO
+    Section.EQUIPMENT, Section.GUARDIAN -> UpKind.OTHER
 }
 
 object VillageParser {
@@ -91,6 +93,25 @@ object VillageParser {
             val name = names[id] ?: "Unknown ID $id"
             val timer = if (o.has("timer")) o.getLong("timer") else null
             out += Item(name, o.optInt("lvl"), o.optInt("cnt", 1), timer, pick(name))
+        }
+    }
+
+    /** Hero equipment: the root "equipment" list, or (if there is none) the lists nested inside each hero. */
+    private fun readEquipment(root: JSONObject, out: MutableList<Item>) {
+        if (root.optJSONArray("equipment") != null) {
+            read(root, "equipment", EQUIP_NAMES, out) { Section.EQUIPMENT }
+            return
+        }
+        val heroes = root.optJSONArray("heroes") ?: return
+        val seen = HashSet<Int>()
+        for (i in 0 until heroes.length()) {
+            val eq = heroes.optJSONObject(i)?.optJSONArray("equipment") ?: continue
+            for (j in 0 until eq.length()) {
+                val o = eq.optJSONObject(j) ?: continue
+                val id = o.optInt("data", -1)
+                if (id < 0 || !seen.add(id)) continue
+                out += Item(EQUIP_NAMES[id] ?: "Unknown ID $id", o.optInt("lvl"), 1, null, Section.EQUIPMENT)
+            }
         }
     }
 
@@ -131,6 +152,8 @@ object VillageParser {
         read(root, "units", names, items) { Section.TROOP }
         read(root, "spells", names, items) { Section.SPELL }
         read(root, "siege_machines", names, items) { Section.SIEGE }
+        readEquipment(root, items)
+        read(root, "guardians", GUARDIAN_NAMES, items) { Section.GUARDIAN }
 
         // ---- builder base
         val bbItems = mutableListOf<Item>()

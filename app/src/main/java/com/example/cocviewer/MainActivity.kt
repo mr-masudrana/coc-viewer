@@ -53,7 +53,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        GameData.init(this)
         setContent { CocTheme { CocApp() } }
     }
 }
@@ -74,10 +73,7 @@ fun CocApp(vm: MainViewModel = viewModel()) {
     val clipboard = LocalClipboardManager.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    var showAccount by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = showSettings || showAccount) {
-        if (showAccount) { showAccount = false; showSettings = true } else { showSettings = false }
-    }
+    BackHandler(enabled = showSettings) { showSettings = false }
     val snack = remember { SnackbarHostState() }
 
     val fileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -114,10 +110,8 @@ fun CocApp(vm: MainViewModel = viewModel()) {
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (showAccount) {
-                AccountScreen(vm, onBack = { showAccount = false; showSettings = true })
-            } else if (showSettings) {
-                SettingsScreen(vm, onBack = { showSettings = false }, onOpenAccount = { showSettings = false; showAccount = true })
+            if (showSettings) {
+                SettingsScreen(vm, onBack = { showSettings = false })
             } else AnimatedContent(
                 targetState = tab,
                 transitionSpec = {

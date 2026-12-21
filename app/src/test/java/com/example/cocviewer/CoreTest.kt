@@ -50,4 +50,34 @@ class CoreTest {
         assertEquals(1000, with.levelsLeft - without.levelsLeft)
         assertTrue(with.includeWalls && !without.includeWalls)
     }
+
+    @Test
+    fun newMaxLevelData_isPresent() {
+        assertEquals(1, capAt("Crafting Station", 11))
+        assertNull(capAt("Crafting Station", 10))
+        assertEquals(1, capAt("B.O.B's Hut", 10))
+        assertEquals(10, bbCapAt("X-Bow", 10))
+        assertEquals(1, bbCapAt("Cannon", 1))      // Builder Hall 1-3 rows were missing before
+        assertEquals(25, bbCapAt("Battle Copter Altar", 8))
+    }
+
+    @Test
+    fun avatarPath_resolvesNamesAndLevels() {
+        assertEquals("avatar/town_hall/Town_Hall17.webp", avatarPath("Town Hall", level = 17))
+        assertEquals("avatar/builder_hall/Builder_Hall9.webp", avatarPath("Builder Hall", bb = true, level = 9))
+        assertEquals("avatar/defences/Cannon1.webp", avatarPath("Cannon"))
+        assertEquals("avatar/bh_defences/Cannon1.webp", avatarPath("Cannon (BB)"))
+        assertEquals("avatar/dark_troops/Avatar_Hog_Rider.webp", avatarPath("Hog Rider"))
+        assertNull(avatarPath("No Such Item"))
+    }
+
+    @Test
+    fun equipmentAndGuardians_haveCaps() {
+        assertEquals(27, capAt("Giant Gauntlet", 16))
+        assertEquals(9, capAt("Barbarian Puppet", 8))
+        assertEquals(5, capAt("Longshot", 18))
+        assertNull(capAt("Longshot", 17))
+        assertEquals("avatar/equipments/Fireball_Equipment.webp", avatarPath("Fireball"))
+        assertEquals("avatar/equipments/Rage_Vial.webp", avatarPath("Rage Vial"))
+    }
 }

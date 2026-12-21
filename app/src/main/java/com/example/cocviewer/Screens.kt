@@ -66,6 +66,8 @@ fun HomeScreen(vm: MainViewModel, onImport: () -> Unit, onImportFile: () -> Unit
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             ProgressRing(r.percent)
                             Spacer(Modifier.width(16.dp))
+                            Avatar("Town Hall", level = r.townHall, size = 56.dp)
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(p?.name ?: r.tag, style = MaterialTheme.typography.titleLarge)
                                 Text(r.tag, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -165,7 +167,9 @@ fun HomeScreen(vm: MainViewModel, onImport: () -> Unit, onImportFile: () -> Unit
                             }
                             Spacer(Modifier.height(6.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("${u.name} → L${u.level + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                Avatar(u.name, size = 36.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Text("${u.name.removeSuffix(" (BB)")} → L${u.level + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                                 Pill(leftText(u.finishEpoch, now))
                             }
                         }
@@ -194,7 +198,7 @@ private fun ImportButtons(onImport: () -> Unit, onImportFile: () -> Unit) {
 
 // -------------------------------------------------------------- PROGRESS
 /** Category chips + summary + item rows. Shared by the Progress and Builder Base screens. */
-private fun LazyListScope.sectionContent(sections: List<SectionResult>, idx: Int, onSelect: (Int) -> Unit) {
+private fun LazyListScope.sectionContent(sections: List<SectionResult>, idx: Int, bb: Boolean = false, onSelect: (Int) -> Unit) {
     val s = sections[idx]
     item {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -223,6 +227,8 @@ private fun LazyListScope.sectionContent(sections: List<SectionResult>, idx: Int
         Entrance(i) {
             AppCard(padding = 14.dp) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(row.name, bb = bb, size = 36.dp)
+                    Spacer(Modifier.width(10.dp))
                     Text(row.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                     if (row.left == 0) {
                         Surface(color = OkGreen.copy(alpha = 0.18f), shape = androidx.compose.foundation.shape.RoundedCornerShape(50)) {
@@ -299,6 +305,8 @@ fun BuilderBaseScreen(vm: MainViewModel) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ProgressRing(bb.percent)
                         Spacer(Modifier.width(16.dp))
+                        Avatar("Builder Hall", bb = true, level = bb.builderHall, size = 56.dp)
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Pill("BH${bb.builderHall}")
                             Spacer(Modifier.height(8.dp))
@@ -320,6 +328,8 @@ fun BuilderBaseScreen(vm: MainViewModel) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 PulseDot()
                                 Spacer(Modifier.width(10.dp))
+                                Avatar(u.name, bb = true, size = 32.dp)
+                                Spacer(Modifier.width(8.dp))
                                 Text("${u.name.removeSuffix(" (BB)")} → L${u.level + 1}", Modifier.weight(1f),
                                     style = MaterialTheme.typography.bodyMedium)
                                 Pill(leftText(u.finishEpoch, now))
@@ -329,7 +339,7 @@ fun BuilderBaseScreen(vm: MainViewModel) {
                 }
             }
         }
-        sectionContent(bb.sections, idx) { sel = it }
+        sectionContent(bb.sections, idx, bb = true) { sel = it }
     }
 }
 
@@ -367,6 +377,8 @@ fun UpgradesScreen(vm: MainViewModel) {
                         AppCard(padding = 14.dp) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 if (done) Icon(Icons.Rounded.CheckCircle, null, Modifier.size(18.dp), tint = OkGreen) else PulseDot()
+                                Spacer(Modifier.width(10.dp))
+                                Avatar(u.name, size = 36.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(u.name, style = MaterialTheme.typography.titleSmall)
@@ -612,7 +624,7 @@ private fun WarTab(vm: MainViewModel) {
 
 // -------------------------------------------------------------- SETTINGS
 @Composable
-fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenAccount: () -> Unit = {}) {
+fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
     var t by remember { mutableStateOf(vm.token) }
     val ctx = LocalContext.current
     // Re-check the exact-alarm permission every time the user comes back from the system settings.
@@ -636,11 +648,6 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenAccount: () -> U
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, "ফিরে যান")
                 }
                 ScreenTitle(Icons.Rounded.Settings, "সেটিংস", "টোকেন ও নোটিফিকেশন")
-            }
-        }
-        item {
-            OutlinedButton(onClick = onOpenAccount, modifier = Modifier.fillMaxWidth()) {
-                Text("প্লেয়ার ট্যাগ ও ডিফেন্স সেটআপ")
             }
         }
         item {

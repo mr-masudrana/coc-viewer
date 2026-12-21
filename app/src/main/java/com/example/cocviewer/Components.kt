@@ -73,6 +73,8 @@ fun sectionIcon(s: Section): ImageVector = when (s) {
     Section.TROOP -> Icons.Rounded.Groups
     Section.SPELL -> Icons.Rounded.AutoAwesome
     Section.SIEGE -> Icons.Rounded.Construction
+    Section.EQUIPMENT -> Icons.Rounded.Handyman
+    Section.GUARDIAN -> Icons.Rounded.Security
 }
 
 /** Current time in seconds, refreshed every 30 s so countdowns stay live. */

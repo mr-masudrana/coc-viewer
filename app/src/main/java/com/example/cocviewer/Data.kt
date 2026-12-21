@@ -154,7 +154,7 @@ val NAMES: Map<Int, String> = mapOf(
 )
 
 // Pairs: (Town Hall level, max level) ... sorted by item ID.
-// No data yet for: Town Hall, B.O.B's Hut, Crafting Station.
+// Town Hall is not compared (it is the reference). Everything else comes from the user's max-level tables.
 val CAP_HISTORY: Map<String, IntArray> = mapOf(
     // ---- Buildings ----
     "Army Camp" to intArrayOf(1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 9, 7, 10, 8, 11, 9, 12, 10, 13, 11, 15, 12, 17, 13, 18, 14),
@@ -299,7 +299,103 @@ val CAP_HISTORY: Map<String, IntArray> = mapOf(
     "Spirit Fox" to intArrayOf(16, 10),
     "Angry Jelly" to intArrayOf(16, 10, 18, 15),
     "Sneezy" to intArrayOf(17, 10),
-    "Greedy Raven" to intArrayOf(18, 10)
+    "Greedy Raven" to intArrayOf(18, 10),
+
+    // ---- Added from the user's max-level tables (v13) ----
+    "Crafting Station" to intArrayOf(11, 1),
+    "B.O.B's Hut" to intArrayOf(10, 1),
+    // No item IDs known yet for the entries below (super troops, squads, Guardian Shrine): the data is ready, add the IDs to NAMES to use them.
+    "Guardian Shrine" to intArrayOf(19, 1),
+    "Super Barbarian" to intArrayOf(11, 8, 12, 9, 14, 10, 15, 11, 16, 12, 18, 13),
+    "Super Archer" to intArrayOf(11, 8, 12, 9, 14, 10, 15, 11, 16, 12, 17, 13, 19, 14),
+    "Sneaky Goblin" to intArrayOf(11, 7, 12, 8, 15, 9, 17, 10, 19, 11),
+    "Super Wall Breaker" to intArrayOf(11, 8, 13, 9, 14, 10, 15, 11, 16, 12, 17, 13, 18, 14),
+    "Super Giant" to intArrayOf(12, 9, 13, 10, 15, 11, 16, 12, 17, 13, 18, 14),
+    "Rocket Balloon" to intArrayOf(12, 8, 13, 9, 14, 10, 16, 11, 17, 12, 19, 13),
+    "Super Wizard" to intArrayOf(12, 9, 13, 10, 15, 11, 16, 12, 17, 13, 18, 14),
+    "Super Dragon" to intArrayOf(12, 7, 13, 8, 14, 9, 15, 10, 16, 11, 17, 12, 19, 13),
+    "Inferno Dragon" to intArrayOf(12, 6, 13, 7, 14, 8, 15, 9, 16, 10, 17, 11, 19, 12),
+    "Super Minion" to intArrayOf(12, 8, 13, 9, 14, 10, 15, 11, 16, 12, 17, 13, 18, 14),
+    "Super Valkyrie" to intArrayOf(12, 7, 13, 8, 14, 9, 15, 10, 16, 11, 18, 12),
+    "Super Witch" to intArrayOf(12, 5, 15, 6, 16, 7, 18, 8),
+    "Ice Hound" to intArrayOf(12, 5, 13, 6, 16, 7, 18, 8),
+    "Super Bowler" to intArrayOf(12, 4, 13, 5, 14, 6, 15, 7, 16, 8, 17, 9, 19, 10),
+    "Super Miner" to intArrayOf(13, 7, 14, 8, 15, 9, 16, 10, 17, 11, 18, 12),
+    "Super Yeti" to intArrayOf(13, 3, 14, 4, 15, 5, 16, 6, 17, 7, 19, 8),
+    "Super Hog Rider" to intArrayOf(13, 10, 14, 11, 15, 12, 16, 13, 17, 14, 18, 15),
+    "Barch Squad" to intArrayOf(8, 1, 19, 3),
+    "Giant Wizard Squad" to intArrayOf(9, 1, 19, 3),
+    "Wall Breaker Squad" to intArrayOf(10, 1, 19, 3),
+    "Minion Squad" to intArrayOf(11, 1, 19, 3),
+    "Balloon Squad" to intArrayOf(12, 1, 19, 3),
+    "Golem Witch Squad" to intArrayOf(13, 1, 19, 3),
+    "Hog Rider Squad" to intArrayOf(14, 1, 19, 3),
+    "Miner Squad" to intArrayOf(15, 1, 19, 3),
+    "Healer Squad" to intArrayOf(16, 1, 19, 3),
+    "P.E.K.K.A Titan Squad" to intArrayOf(17, 1, 19, 3),
+    "Dragons Squad" to intArrayOf(18, 1, 19, 3),
+    "Baby Dragon Squad" to intArrayOf(19, 3),
+
+    // ---- Hero equipment (max level per Town Hall; same for every hero that can use it) ----
+    "Barbarian Puppet" to intArrayOf(8, 9, 10, 12, 12, 15, 14, 18),
+    "Rage Vial" to intArrayOf(8, 9, 10, 12, 12, 15, 14, 18),
+    "Earthquake Boots" to intArrayOf(8, 9, 10, 12, 12, 15, 14, 18),
+    "Vampstache" to intArrayOf(10, 12, 12, 15, 14, 18),
+    "Giant Gauntlet" to intArrayOf(8, 12, 10, 15, 12, 18, 14, 21, 15, 24, 16, 27),
+    "Spiky Ball" to intArrayOf(8, 12, 10, 15, 12, 18, 14, 21, 15, 24, 16, 27),
+    "Snake Bracelet" to intArrayOf(8, 12, 10, 15, 12, 18, 14, 21, 15, 24, 16, 27),
+    "Stick Horse" to intArrayOf(8, 12, 10, 15, 12, 18, 14, 21, 15, 24, 16, 27),
+    "Blizzard Axe" to intArrayOf(8, 12, 10, 15, 12, 18, 14, 21, 15, 24, 16, 27, 17, 30, 18, 33),
+    "Archer Puppet" to intArrayOf(8, 9, 10, 12, 12, 15, 14, 18),
+    "Invisibility Vial" to intArrayOf(8, 9, 10, 12, 12, 15, 14, 18),
+    "Giant Arrow" to intArrayOf(9, 9, 10, 12, 12, 15, 14, 18),
+    "Healer Puppet" to intArrayOf(12, 15, 14, 18),
+    "Frozen Arrow" to intArrayOf(8, 12, 10, 15, 12, 18, 14, 21, 15, 24, 16, 27),
+    "Magic Mirror" to intArrayOf(8, 12, 10, 15, 12, 18, 14, 21, 15, 24, 16, 27),
+    "Action Figure" to intArrayOf(8, 12, 10, 15, 12, 18, 14, 21, 15, 24, 16, 27),
+    "Monolith Arrow" to intArrayOf(8, 12, 10, 15, 12, 18, 14, 21, 15, 24, 16, 27),
+    "Henchmen Puppet" to intArrayOf(9, 9, 10, 12, 12, 15, 14, 18),
+    "Dark Orb" to intArrayOf(9, 9, 10, 12, 12, 15, 14, 18),
+    "Metal Pants" to intArrayOf(11, 12, 12, 15, 14, 18),
+    "Noble Iron" to intArrayOf(13, 15, 14, 18),
+    "Dark Crown" to intArrayOf(9, 12, 10, 15, 12, 18, 14, 21, 15, 24, 16, 27),
+    "Meteor Staff" to intArrayOf(9, 12, 10, 15, 12, 18, 14, 21, 15, 24, 16, 27),
+    "Portal Pendant" to intArrayOf(9, 12, 10, 15, 12, 18, 14, 21, 15, 24, 16, 27),
+    "Eternal Tome" to intArrayOf(11, 12, 12, 15, 14, 18),
+    "Life Gem" to intArrayOf(11, 12, 12, 15, 14, 18),
+    "Rage Gem" to intArrayOf(11, 12, 12, 15, 14, 18),
+    "Healing Tome" to intArrayOf(13, 15, 14, 18),
+    "Fireball" to intArrayOf(11, 15, 12, 18, 13, 18, 14, 21, 15, 24, 16, 27),
+    "Lavaloon Puppet" to intArrayOf(11, 15, 12, 18, 13, 18, 14, 21, 15, 24, 16, 27),
+    "Heroic Torch" to intArrayOf(11, 15, 12, 18, 13, 18, 14, 21, 15, 24, 16, 27),
+    "Royal Gem" to intArrayOf(13, 15, 14, 18),
+    "Seeking Shield" to intArrayOf(13, 15, 14, 18),
+    "Hog Rider Puppet" to intArrayOf(14, 18),
+    "Haste Vial" to intArrayOf(15, 18),
+    "Rocket Spear" to intArrayOf(13, 18, 14, 21, 15, 24, 16, 27),
+    "Electro Boots" to intArrayOf(13, 18, 14, 21, 15, 24, 16, 27),
+    "Frost Flake" to intArrayOf(13, 18, 14, 21, 15, 24, 16, 27),
+    "Fire Heart" to intArrayOf(15, 18),
+    "Flame Blower" to intArrayOf(15, 18),
+    "Stun Blaster" to intArrayOf(16, 18),
+    "Electro Fangs" to intArrayOf(17, 18),
+    "Rocket Backpack" to intArrayOf(15, 24, 16, 27),
+    "Revenge Deck" to intArrayOf(15, 24, 16, 27),
+
+    // ---- Guardians (Guardian Shrine) ----
+    "Longshot" to intArrayOf(18, 5),
+    "Smasher" to intArrayOf(18, 5),
+    "Logger" to intArrayOf(18, 5)
+)
+
+/**
+ * Export IDs -> names for hero equipment ("equipment" list) and guardians ("guardians" list).
+ * TODO: IDs not verified yet. Import a village that owns these items: they show up as "Unknown ID <n>" in the
+ * Progress screen; add them here as `<id> to "<name>"` (names exactly as in CAP_HISTORY) and they start working.
+ */
+val EQUIP_NAMES: Map<Int, String> = mapOf(
+)
+val GUARDIAN_NAMES: Map<Int, String> = mapOf(
 )
 
 // ------------------------------------------------------------------ helpers
@@ -307,18 +403,16 @@ const val MIN_TH = 1
 const val MAX_TH = 19
 
 /** Max level of [name] at Town Hall [th], or null if the item has no known cap there. */
-fun capAt(name: String, th: Int): Int? =
-    GameData.maxLevel(name, th) ?: run {
-        // JSON-এ না থাকলে পুরনো হাতে লেখা তালিকা
-        val a = CAP_HISTORY[name] ?: return null
-        var cap: Int? = null
-        var i = 0
-        while (i + 1 < a.size) {
-            if (a[i] <= th) cap = a[i + 1]
-            i += 2
-        }
-        cap
+fun capAt(name: String, th: Int): Int? {
+    val a = CAP_HISTORY[name] ?: return null
+    var cap: Int? = null
+    var i = 0
+    while (i + 1 < a.size) {
+        if (a[i] <= th) cap = a[i + 1]
+        i += 2
     }
+    return cap
+}
 
 /** Which Town Hall's limits to compare against: [setting] if valid, else the village's own TH. */
 fun effectiveCapTh(villageTh: Int, setting: Int): Int =
@@ -329,5 +423,5 @@ val DEFENSES: Set<String> = setOf(
     "Cannon", "Archer Tower", "Wall", "Wizard Tower", "Air Defense", "Mortar", "Hidden Tesla", "X-Bow",
     "Inferno Tower", "Air Sweeper", "Eagle Artillery", "Bomb Tower", "Scattershot", "Spell Tower", "Monolith",
     "Multi-Gear Tower", "Multi-Archer Tower", "Ricochet Cannon", "Revenge Tower", "Firespitter",
-    "Super Wizard Tower", "Spiky Tower", "Firecracker Tower",
+    "Super Wizard Tower", "Spiky Tower", "Firecracker Tower", "Crafting Station",
 )

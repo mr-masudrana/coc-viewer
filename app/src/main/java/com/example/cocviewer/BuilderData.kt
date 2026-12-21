@@ -67,39 +67,39 @@ val BB_NAMES: Map<Int, String> = mapOf(
 
 val BB_CAP_HISTORY: Map<String, IntArray> = mapOf(
     // ---- Buildings ----
-    "Elixir Collector" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
-    "Elixir Storage" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
-    "Gold Mine" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
-    "Gold Storage" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Elixir Collector" to intArrayOf(1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Elixir Storage" to intArrayOf(2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Gold Mine" to intArrayOf(1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Gold Storage" to intArrayOf(2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
     "Clock Tower" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
-    "Builder Barracks" to intArrayOf(4, 6, 5, 7, 6, 8, 7, 9, 8, 10, 9, 11, 10, 12),
-    "Star Laboratory" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
-    "Gem Mine" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Builder Barracks" to intArrayOf(1, 1, 2, 2, 3, 4, 4, 6, 5, 7, 6, 8, 7, 9, 8, 10, 9, 11, 10, 12),
+    "Star Laboratory" to intArrayOf(1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Gem Mine" to intArrayOf(3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
     "Healing Hut" to intArrayOf(6, 2, 7, 3, 8, 4, 9, 5, 10, 6),
 
     // ---- Defenses ----
-    "Wall" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
-    "Double Cannon" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
-    "Hidden Tesla" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
-    "Cannon" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Wall" to intArrayOf(1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Double Cannon" to intArrayOf(2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Hidden Tesla" to intArrayOf(3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Cannon" to intArrayOf(1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
     "Multi Mortar" to intArrayOf(5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
-    "Archer Tower" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
-    "Firecrackers" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Archer Tower" to intArrayOf(2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Firecrackers" to intArrayOf(3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
     "Guard Post" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
     "Mega Tesla" to intArrayOf(8, 8, 9, 9, 10, 10),
     "Air Bombs" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
-    "Crusher" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Crusher" to intArrayOf(3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
     "Roaster" to intArrayOf(6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
     "Giant Cannon" to intArrayOf(7, 7, 8, 8, 9, 9, 10, 10),
     "Lava Launcher" to intArrayOf(9, 9, 10, 10),
     "O.T.T.O's Outpost" to intArrayOf(6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
-    "X-Bow" to intArrayOf(10, 5),
+    "X-Bow" to intArrayOf(10, 10),
 
     // ---- Troops ----
-    "Raged Barbarian" to intArrayOf(4, 8, 5, 10, 6, 12, 7, 14, 8, 16, 9, 18, 10, 20),
-    "Sneaky Archer" to intArrayOf(4, 8, 5, 10, 6, 12, 7, 14, 8, 16, 9, 18, 10, 20),
-    "Beta Minion" to intArrayOf(4, 8, 5, 10, 6, 12, 7, 14, 8, 16, 9, 18, 10, 20),
-    "Boxer Giant" to intArrayOf(4, 8, 5, 10, 6, 12, 7, 14, 8, 16, 9, 18, 10, 20),
+    "Raged Barbarian" to intArrayOf(1, 2, 2, 4, 3, 6, 4, 8, 5, 10, 6, 12, 7, 14, 8, 16, 9, 18, 10, 20),
+    "Sneaky Archer" to intArrayOf(2, 4, 3, 6, 4, 8, 5, 10, 6, 12, 7, 14, 8, 16, 9, 18, 10, 20),
+    "Beta Minion" to intArrayOf(3, 6, 4, 8, 5, 10, 6, 12, 7, 14, 8, 16, 9, 18, 10, 20),
+    "Boxer Giant" to intArrayOf(3, 6, 4, 8, 5, 10, 6, 12, 7, 14, 8, 16, 9, 18, 10, 20),
     "Bomber" to intArrayOf(4, 8, 5, 10, 6, 12, 7, 14, 8, 16, 9, 18, 10, 20),
     "Power P.E.K.K.A" to intArrayOf(8, 16, 9, 18, 10, 20),
     "Cannon Cart" to intArrayOf(5, 10, 6, 12, 7, 14, 8, 16, 9, 18, 10, 20),
@@ -110,14 +110,22 @@ val BB_CAP_HISTORY: Map<String, IntArray> = mapOf(
     "Electrofire Wizard" to intArrayOf(10, 20),
 
     // ---- Traps ----
-    "Spring Trap" to intArrayOf(4, 2, 6, 3, 8, 4, 10, 5),
-    "Push Trap" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
-    "Mine" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Spring Trap" to intArrayOf(3, 1, 4, 2, 6, 3, 8, 4, 10, 5),
+    "Push Trap" to intArrayOf(2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
+    "Mine" to intArrayOf(3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
     "Mega Mine" to intArrayOf(4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10),
 
     // ---- Heroes ----
     "Battle Machine" to intArrayOf(5, 5, 6, 10, 7, 20, 8, 25, 9, 30, 10, 35),
-    "Battle Copter" to intArrayOf(8, 25, 9, 30, 10, 35)
+    "Battle Copter" to intArrayOf(8, 25, 9, 30, 10, 35),
+
+    // ---- Added from the user's max-level tables (v13) ----
+    "Army Camp" to intArrayOf(1, 1),
+    "Battle Machine Altar" to intArrayOf(5, 5, 6, 10, 7, 20, 8, 25, 9, 30, 10, 35),
+    "Reinforcement Camp" to intArrayOf(6, 1),
+    "Battle Copter Altar" to intArrayOf(8, 25, 9, 30, 10, 35),
+    "B.O.B Control" to intArrayOf(9, 5, 10, 5),
+    "B.O.T.O's Shack" to intArrayOf(2, 1)
 )
 
 const val MAX_BH = 10

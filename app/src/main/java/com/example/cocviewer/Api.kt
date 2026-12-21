@@ -69,11 +69,6 @@ data class WarLogEntry(
     val oppName: String, val clanStars: Int, val oppStars: Int
 )
 
-/** একটি হিরো/সৈন্য/স্পেল/ইকুইপমেন্টের লেভেল */
-data class UnitRow(val kind: String, val name: String, val level: Int, val maxLevel: Int, val village: String)
-
-data class PlayerFull(val info: PlayerInfo, val units: List<UnitRow>)
-
 object CocApi {
     private suspend fun fetch(path: String, token: String): JSONObject = withContext(Dispatchers.IO) {
         val c = URL(API_BASE + path).openConnection() as HttpURLConnection
@@ -99,27 +94,8 @@ object CocApi {
         else -> ""
     }
 
-    /** প্লেয়ার + হিরো/ইকুইপমেন্ট/সৈন্য/স্পেল (লোকাল ক্যাশে সেভ করার জন্য) */
-    suspend fun playerFull(tag: String, token: String): PlayerFull {
+    suspend fun player(tag: String, token: String): PlayerInfo {
         val o = fetch("/players/" + enc(tag), token)
-        val units = unitsOf(o, "heroes", "HERO") +
-            unitsOf(o, "heroEquipment", "EQUIP") +
-            unitsOf(o, "troops", "TROOP") +
-            unitsOf(o, "spells", "SPELL")
-        return PlayerFull(parsePlayer(o), units)
-    }
-
-    suspend fun player(tag: String, token: String): PlayerInfo = playerFull(tag, token).info
-
-    private fun unitsOf(o: JSONObject, key: String, kind: String): List<UnitRow> {
-        val arr = o.optJSONArray(key) ?: return emptyList()
-        return (0 until arr.length()).map {
-            val u = arr.getJSONObject(it)
-            UnitRow(kind, u.getString("name"), u.optInt("level"), u.optInt("maxLevel"), u.optString("village", "home"))
-        }
-    }
-
-    private fun parsePlayer(o: JSONObject): PlayerInfo {
         val clan = o.optJSONObject("clan")
         return PlayerInfo(
             name = o.getString("name"),
