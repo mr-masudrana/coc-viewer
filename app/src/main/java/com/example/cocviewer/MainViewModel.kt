@@ -15,6 +15,12 @@ import kotlinx.coroutines.withContext
 
 class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("village", Context.MODE_PRIVATE)
+    private val repo = VillageRepository(AppDb.get(app))
+
+    /** ট্যাগ দিয়ে আনা প্লেয়ার (লোকাল ক্যাশসহ) */
+    var cached by mutableStateOf<CachedPlayer?>(null)
+    /** ম্যানুয়াল ডিফেন্স/বিল্ডিং সেটআপ */
+    var manual by mutableStateOf<List<ManualRow>>(emptyList())
 
     /** 0 = auto (own Town Hall), else the Town Hall whose max levels to compare with. */
     var capSetting by mutableStateOf(prefs.getInt("capTh", 0))
@@ -33,6 +39,13 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     private var pending by mutableIntStateOf(0)
     val busy: Boolean get() = pending > 0
     var toast by mutableStateOf<String?>(null)
+
+    init {
+        // ট্যাগ-ভিত্তিক ক্যাশ: JSON ইমপোর্ট না থাকলে শেষ ট্যাগের ডেটা দেখাবে
+        viewModelScope.launch {
+            if (report == null) repo.latestTag()?.let { openTag(it) }
+        }
+    }
 
     init {
         // Open with the last imported village. Parsing runs off the main thread so start-up never blocks.
@@ -120,11 +133,61 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun refreshPlayer() {
-        val tag = report?.tag ?: return
-        if (token.isBlank()) return
+        val tag = report?.tag ?: cached?.info?.tag ?: return
+        openTag(tag)
+    }
+
+    /**
+     * মূল ফ্লো: আগে লোকাল ক্যাশ দেখানো, তারপর API থেকে আপডেট।
+     * API ব্যর্থ হলে পুরনো ডেটাই থাকবে।
+     */
+    fun openTag(rawTag: String) {
+        val tag = normTag(rawTag)
+        prefs.edit().putString("lastTag", tag).apply()
         viewModelScope.launch {
+            repo.cached(tag)?.let { applyCached(it) }
+
+            if (token.isBlank()) {
+                if (cached == null) toast = "প্রথমে API টোকেন দিন"
+                return@launch
+            }
             pending++
-            try { player = CocApi.player(tag, token) } catch (e: Exception) { toast = errText(e) } finally { pending-- }
+            try {
+                applyCached(repo.refresh(tag, token))
+                toast = "✔ API থেকে আপডেট হয়েছে"
+            } catch (e: Exception) {
+                toast = errText(e) + if (cached != null) " · পুরনো ডেটা দেখানো হচ্ছে" else ""
+            } finally {
+                pending--
+            }
+        }
+    }
+
+    private fun applyCached(c: CachedPlayer) {
+        val old = player
+        cached = c
+        player = c.info
+        // ক্ল্যান বদলে গেলে আগের ক্ল্যানের ওয়ার/মেম্বার ডেটা বাদ যাবে
+        if (old?.clanTag != c.info.clanTag) {
+            clan = null; war = null; warLog = emptyList(); warLoaded = false
+        }
+    }
+
+    fun loadManual() {
+        val tag = cached?.info?.tag ?: return
+        viewModelScope.launch { manual = repo.manual(tag) }
+    }
+
+    fun saveManual(rows: List<ManualRow>) {
+        val tag = cached?.info?.tag
+        if (tag == null) {
+            toast = "আগে প্লেয়ার ট্যাগ দিয়ে তথ্য আনুন"
+            return
+        }
+        viewModelScope.launch {
+            repo.saveManual(tag, rows)
+            manual = rows
+            toast = "✔ সেটআপ সেভ হয়েছে"
         }
     }
 

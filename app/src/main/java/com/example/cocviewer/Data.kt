@@ -307,16 +307,18 @@ const val MIN_TH = 1
 const val MAX_TH = 19
 
 /** Max level of [name] at Town Hall [th], or null if the item has no known cap there. */
-fun capAt(name: String, th: Int): Int? {
-    val a = CAP_HISTORY[name] ?: return null
-    var cap: Int? = null
-    var i = 0
-    while (i + 1 < a.size) {
-        if (a[i] <= th) cap = a[i + 1]
-        i += 2
+fun capAt(name: String, th: Int): Int? =
+    GameData.maxLevel(name, th) ?: run {
+        // JSON-এ না থাকলে পুরনো হাতে লেখা তালিকা
+        val a = CAP_HISTORY[name] ?: return null
+        var cap: Int? = null
+        var i = 0
+        while (i + 1 < a.size) {
+            if (a[i] <= th) cap = a[i + 1]
+            i += 2
+        }
+        cap
     }
-    return cap
-}
 
 /** Which Town Hall's limits to compare against: [setting] if valid, else the village's own TH. */
 fun effectiveCapTh(villageTh: Int, setting: Int): Int =

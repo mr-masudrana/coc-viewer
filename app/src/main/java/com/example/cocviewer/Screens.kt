@@ -612,7 +612,7 @@ private fun WarTab(vm: MainViewModel) {
 
 // -------------------------------------------------------------- SETTINGS
 @Composable
-fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
+fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit, onOpenAccount: () -> Unit = {}) {
     var t by remember { mutableStateOf(vm.token) }
     val ctx = LocalContext.current
     // Re-check the exact-alarm permission every time the user comes back from the system settings.
@@ -636,6 +636,11 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, "ফিরে যান")
                 }
                 ScreenTitle(Icons.Rounded.Settings, "সেটিংস", "টোকেন ও নোটিফিকেশন")
+            }
+        }
+        item {
+            OutlinedButton(onClick = onOpenAccount, modifier = Modifier.fillMaxWidth()) {
+                Text("প্লেয়ার ট্যাগ ও ডিফেন্স সেটআপ")
             }
         }
         item {
