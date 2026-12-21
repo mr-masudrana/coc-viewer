@@ -4,10 +4,12 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -43,7 +45,8 @@ fun Avatar(name: String, modifier: Modifier = Modifier, bb: Boolean = false, lev
         if (value == null && path != null) value = withContext(Dispatchers.IO) { loadAvatar(ctx, path) }
     }
     Box(
-        modifier.size(size).clip(RoundedCornerShape(10.dp)),
+        modifier.size(size).clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center
     ) {
         bmp?.let { Image(it, contentDescription = name, modifier = Modifier.size(size).padding(2.dp), contentScale = ContentScale.Fit) }

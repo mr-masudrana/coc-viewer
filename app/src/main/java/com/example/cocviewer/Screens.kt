@@ -62,15 +62,19 @@ fun HomeScreen(vm: MainViewModel, onImport: () -> Unit, onImportFile: () -> Unit
             val p = vm.player
             item {
                 Entrance(0) {
-                    AppCard {
+                    HeroCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             ProgressRing(r.percent)
                             Spacer(Modifier.width(16.dp))
-                            Avatar("Town Hall", level = r.townHall, size = 56.dp)
-                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(p?.name ?: r.tag, style = MaterialTheme.typography.titleLarge)
-                                Text(r.tag, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Avatar("Town Hall", level = r.townHall, size = 52.dp)
+                                    Spacer(Modifier.width(10.dp))
+                                    Column {
+                                        Text(p?.name ?: r.tag, style = MaterialTheme.typography.titleLarge)
+                                        Text(r.tag, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
                                 Spacer(Modifier.height(6.dp))
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Pill("TH${r.townHall}")
@@ -204,7 +208,7 @@ private fun LazyListScope.sectionContent(sections: List<SectionResult>, idx: Int
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(sections.size) { i ->
                 val sec = sections[i].section
-                FilterChip(
+                CocChip(
                     selected = i == idx, onClick = { onSelect(i) },
                     leadingIcon = { Icon(sectionIcon(sec), null, Modifier.size(18.dp)) },
                     label = { Text(sec.label) }
@@ -301,14 +305,16 @@ fun BuilderBaseScreen(vm: MainViewModel) {
         item { ScreenTitle(Icons.Rounded.Build, "বিল্ডার বেস", "BH${bb.builderHall} সর্বোচ্চ লেভেলের তুলনায়") }
         item {
             Entrance(0) {
-                AppCard {
+                HeroCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ProgressRing(bb.percent)
                         Spacer(Modifier.width(16.dp))
-                        Avatar("Builder Hall", bb = true, level = bb.builderHall, size = 56.dp)
-                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Pill("BH${bb.builderHall}")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Avatar("Builder Hall", bb = true, level = bb.builderHall, size = 52.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Pill("BH${bb.builderHall}")
+                            }
                             Spacer(Modifier.height(8.dp))
                             Text("বাকি ${bb.levelsLeft} লেভেল", style = MaterialTheme.typography.titleMedium)
                             Text("BH${bb.builderHall} সীমা অনুযায়ী", style = MaterialTheme.typography.bodySmall,
@@ -357,8 +363,8 @@ fun UpgradesScreen(vm: MainViewModel) {
         } else {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("চলমান") })
-                    FilterChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("অগ্রাধিকার তালিকা") })
+                    CocChip(selected = tab == 0, onClick = { tab = 0 }, label = { Text("চলমান") })
+                    CocChip(selected = tab == 1, onClick = { tab = 1 }, label = { Text("অগ্রাধিকার তালিকা") })
                 }
             }
             if (tab == 1) {
@@ -464,7 +470,7 @@ private fun MembersTab(vm: MainViewModel) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val opts = listOf("rank" to "র‍্যাঙ্ক", "donations" to "দান", "th" to "TH", "xp" to "XP")
                     items(opts.size) { i ->
-                        FilterChip(selected = sort == opts[i].first, onClick = { sort = opts[i].first }, label = { Text(opts[i].second) })
+                        CocChip(selected = sort == opts[i].first, onClick = { sort = opts[i].first }, label = { Text(opts[i].second) })
                     }
                 }
             }
@@ -688,7 +694,7 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(opts.size) { i ->
                             val v = opts[i]
-                            FilterChip(
+                            CocChip(
                                 selected = vm.capSetting == v, onClick = { vm.setCapTh(v) },
                                 label = { Text(if (v == 0) "অটো" else "TH$v") }
                             )

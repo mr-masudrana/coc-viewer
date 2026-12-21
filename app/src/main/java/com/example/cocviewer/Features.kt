@@ -209,7 +209,7 @@ fun LazyListScope.priorityItems(r: Report, now: Long, mode: Int, onMode: (Int) -
     item {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(MODES.size) { i ->
-                FilterChip(selected = i == mode, onClick = { onMode(i) }, label = { Text(MODES[i]) })
+                CocChip(selected = i == mode, onClick = { onMode(i) }, label = { Text(MODES[i]) })
             }
         }
     }
